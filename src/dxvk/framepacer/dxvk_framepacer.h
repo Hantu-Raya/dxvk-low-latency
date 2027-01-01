@@ -236,11 +236,42 @@ namespace dxvk {
         return;
       }
       
+      if (m_logStages)
+        logStages(m);
+
       m_latencyAverage.push( LatencyMarkers::diff(m->gpuFinished, m->start) );
       m_mode->finishRender(frameId);
       _INFO( frameId, " finished render " );
     }
     
+    // only called from the finish thread
+    void logStages( const LatencyMarkers* m ) {
+      if (m->gpuQueueSubmit.empty())
+        return;
+
+      const std::array<time_point, 6> t = { m->start, m->gpuQueueSubmit.front(),
+        m->appFinished, m->csFinished, m->gpuQueueSubmit.back(), m->gpuFinished };
+
+      m_stages.firstSubmit += LatencyMarkers::diff(t[1], t[0]);
+      m_stages.app         += LatencyMarkers::diff(t[2], t[0]);
+      m_stages.cs          += LatencyMarkers::diff(t[3], t[2]);
+      m_stages.submit      += LatencyMarkers::diff(t[4], t[3]);
+      m_stages.gpu         += LatencyMarkers::diff(t[5], t[4]);
+      m_stages.submits     += m->gpuQueueSubmit.size();
+      m_stages.frames      += 1;
+
+      if (t[5] - m_stages.since < std::chrono::seconds(5))
+        return;
+
+      const double n = 1000.0 * m_stages.frames;
+      Logger::info( str::format( "Frame stages (ms): frames=", m_stages.frames,
+        " app=", m_stages.app / n, " cs=", m_stages.cs / n, " submit=", m_stages.submit / n,
+        " gpu=", m_stages.gpu / n, " firstSubmit=", m_stages.firstSubmit / n,
+        " submits=", 1000.0 * m_stages.submits / n ));
+      m_stages = { };
+      m_stages.since = t[5];
+    }
+
     void finishRenderDebugCheck( uint64_t frameId ) {
       #ifdef PACER_DEBUG
       LatencyMarkers* m = m_latencyMarkers.getMarkers(frameId);
@@ -416,6 +447,13 @@ namespace dxvk {
           m_gpuBufferStats.load()->push( m->end, minDiff );
       }
     }
+
+    struct Stages {
+      int64_t app = 0, cs = 0, submit = 0, gpu = 0, firstSubmit = 0, submits = 0, frames = 0;
+      time_point since = { };
+    } m_stages;
+
+    bool m_logStages = false;
 
     std::unique_ptr<FramePacerMode> m_mode;
     LatencyMarkersStorage m_latencyMarkers;

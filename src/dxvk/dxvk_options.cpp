@@ -29,6 +29,9 @@ namespace dxvk {
     lowLatencyAllowCpuFramesOverlap
                           = config.getOption<bool>    ("dxvk.lowLatencyAllowCpuFramesOverlap", true);
     lowLatencyEagerSubmit = config.getOption<Tristate>("dxvk.lowLatencyEagerSubmit", Tristate::Auto);
+    logFrameStages        = config.getOption<bool>    ("dxvk.logFrameStages",        false);
+    csSpinTime            = config.getOption<int32_t> ("dxvk.csSpinTime",            0);
+    csHighPriority        = config.getOption<bool>    ("dxvk.csHighPriority",        false);
     ignorePresentMarkers  = config.getOption<bool>    ("dxvk.ignorePresentMarkers", false);
     deviceFilter          = config.getOption<std::string>("dxvk.deviceFilter",        "");
     lowerSinCos           = config.getOption<Tristate>("dxvk.lowerSinCos",            Tristate::Auto);

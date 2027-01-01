@@ -94,6 +94,7 @@ namespace dxvk {
       GpuFlushTracker::m_minChunkCount = 1;
     }
     Logger::info( str::format("  eager submit: ", eagerSubmit) );
+    m_logStages = options.logFrameStages;
 
     for (auto& gpuStart: m_gpuStarts) {
       gpuStart.store(0);

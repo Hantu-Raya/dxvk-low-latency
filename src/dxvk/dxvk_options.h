@@ -77,6 +77,15 @@ namespace dxvk {
     /// low-latency modes, off for max-frame-latency.
     Tristate lowLatencyEagerSubmit = Tristate::Auto;
 
+    /// Log the average time a frame spends in each thread
+    bool logFrameStages;
+
+    /// Microseconds the CS thread polls for work before it sleeps
+    int32_t csSpinTime;
+
+    /// Run the CS thread at the highest normal priority
+    bool csHighPriority;
+
     /// Internal frames are mapping by renderEnd instead of PresentStart
     bool ignorePresentMarkers;
 

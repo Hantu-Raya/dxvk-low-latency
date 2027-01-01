@@ -119,6 +119,7 @@ namespace dxvk {
 
     { std::unique_lock<dxvk::mutex> lock(m_mutex);
       seq = ++m_queueOrdered.seqDispatch;
+      m_chunksAdded.fetch_add(1u, std::memory_order_release);
 
       auto& entry = m_queueOrdered.queue.emplace_back();
       entry.chunk = std::move(chunk);
@@ -139,6 +140,7 @@ namespace dxvk {
 
     { std::unique_lock<dxvk::mutex> lock(m_mutex);
       auto& q = getQueue(queue);
+      m_chunksAdded.fetch_add(1u, std::memory_order_release);
 
       if (synchronize)
         timeline = ++q.seqDispatch;
@@ -201,8 +203,34 @@ namespace dxvk {
     std::vector<DxvkCsQueuedChunk> ordered;
     std::vector<DxvkCsQueuedChunk> highPrio;
 
+    const auto spinTime = std::chrono::microseconds(m_device->config().csSpinTime);
+    uint64_t chunksSeen = 0u;
+
+#ifdef _WIN32
+    if (m_device->config().csHighPriority)
+      ::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
+
     try {
       while (!m_stopped.load()) {
+        // Sleeping and waking up again costs more than the usual gap between
+        // two chunks, so poll for a moment before waiting for real.
+        if (spinTime.count()) {
+          auto spinEnd = dxvk::high_resolution_clock::now() + spinTime;
+
+          while (m_chunksAdded.load(std::memory_order_acquire) == chunksSeen
+              && !m_stopped.load(std::memory_order_relaxed)
+              && dxvk::high_resolution_clock::now() < spinEnd) {
+            #if defined(DXVK_ARCH_X86)
+            _mm_pause();
+            #else
+            dxvk::this_thread::yield();
+            #endif
+          }
+        }
+
+        chunksSeen = m_chunksAdded.load(std::memory_order_acquire);
+
         { std::unique_lock<dxvk::mutex> lock(m_mutex);
 
           auto pred = [this] { return

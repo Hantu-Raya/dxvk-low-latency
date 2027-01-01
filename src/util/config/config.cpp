@@ -1458,6 +1458,8 @@ namespace dxvk {
       { "dxvk.enableCustomReflex", "True" },
       { "dxvk.framePace", "max-frame-latency" },
       { "dxvk.lowLatencyEagerSubmit", "True" },
+      { "dxvk.csSpinTime", "100" },
+      { "dxvk.csHighPriority", "True" },
     }} },
     /* Diabotical */
     { R"(\\diabotical\.exe$)", {{

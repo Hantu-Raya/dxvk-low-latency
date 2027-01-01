@@ -591,6 +591,7 @@ namespace dxvk {
     DxvkCsChunkQueue            m_queueOrdered;
     DxvkCsChunkQueue            m_queueHighPrio;
 
+    std::atomic<uint64_t>       m_chunksAdded = { 0u };
     dxvk::thread                m_thread;
 
     auto& getQueue(DxvkCsQueue which) {
