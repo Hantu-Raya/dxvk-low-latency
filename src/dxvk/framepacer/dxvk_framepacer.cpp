@@ -89,8 +89,10 @@ namespace dxvk {
 
     bool eagerSubmit = mode != FramePacerMode::MAX_FRAME_LATENCY;
     applyTristate(eagerSubmit, options.lowLatencyEagerSubmit);
-    GpuFlushTracker::m_minPendingSubmissions = eagerSubmit ? 1 : 2;
-    GpuFlushTracker::m_minChunkCount = eagerSubmit ? 1 : 3;
+    if (eagerSubmit) {
+      GpuFlushTracker::m_minPendingSubmissions = 1;
+      GpuFlushTracker::m_minChunkCount = 1;
+    }
     Logger::info( str::format("  eager submit: ", eagerSubmit) );
 
     for (auto& gpuStart: m_gpuStarts) {

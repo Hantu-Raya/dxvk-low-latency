@@ -1452,8 +1452,8 @@ namespace dxvk {
       { "dxvk.enableCustomReflex", "True" },
     }} },
     /* Deadlock */
-    /* The low-latency sleep costs 18% fps here (RX 9070, 5700X) for  *
-     * 0.2 ms; small submissions alone keep the fps and most of that. */
+    /* When CPU-bound, the low-latency sleep costs a lot of fps for   *
+     * little latency. Small submissions cost no measurable fps.      */
     { R"(\\deadlock\.exe$)", {{
       { "dxvk.enableCustomReflex", "True" },
       { "dxvk.framePace", "max-frame-latency" },
