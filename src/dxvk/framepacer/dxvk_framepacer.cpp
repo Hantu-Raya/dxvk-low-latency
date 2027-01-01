@@ -63,37 +63,35 @@ namespace dxvk {
 
       case FramePacerMode::LOW_LATENCY:
         Logger::info( "Frame pace: low-latency" );
-        GpuFlushTracker::m_minPendingSubmissions = 1;
-        GpuFlushTracker::m_minChunkCount = 1;
         m_calibratedDeviceTimestamps.enable();
         m_mode = std::make_unique<LowLatencyMode>(mode, &m_latencyMarkers, &m_frameSync, options, firstFrameId);
         break;
 
       case FramePacerMode::LOW_LATENCY_VRR:
         Logger::info( "Frame pace: low-latency-vrr" );
-        GpuFlushTracker::m_minPendingSubmissions = 1;
-        GpuFlushTracker::m_minChunkCount = 1;
         m_calibratedDeviceTimestamps.enable();
         m_mode = std::make_unique<LowLatencyMode>(FramePacerMode::LOW_LATENCY_VRR, &m_latencyMarkers, &m_frameSync, options, firstFrameId, refreshRate);
         break;
 
       case FramePacerMode::LOW_LATENCY_VRR_PRESENT_TIMING:
         Logger::info( "Frame pace: low-latency-vrr (present_timing)" );
-        GpuFlushTracker::m_minPendingSubmissions = 1;
-        GpuFlushTracker::m_minChunkCount = 1;
         m_calibratedDeviceTimestamps.enable();
         m_mode = std::make_unique<LowLatencyMode>(FramePacerMode::LOW_LATENCY_VRR_PRESENT_TIMING, &m_latencyMarkers, &m_frameSync, options, firstFrameId, refreshRate);
         break;
 
       case FramePacerMode::MIN_LATENCY:
         Logger::info( "Frame pace: min-latency" );
-        GpuFlushTracker::m_minPendingSubmissions = 1;
-        GpuFlushTracker::m_minChunkCount = 1;
         m_frameSync.m_waitLatency = 1;
         m_calibratedDeviceTimestamps.enable();
         m_mode = std::make_unique<MinLatencyMode>(mode, &m_latencyMarkers, &m_frameSync, firstFrameId);
         break;
     }
+
+    bool eagerSubmit = mode != FramePacerMode::MAX_FRAME_LATENCY;
+    applyTristate(eagerSubmit, options.lowLatencyEagerSubmit);
+    GpuFlushTracker::m_minPendingSubmissions = eagerSubmit ? 1 : 2;
+    GpuFlushTracker::m_minChunkCount = eagerSubmit ? 1 : 3;
+    Logger::info( str::format("  eager submit: ", eagerSubmit) );
 
     for (auto& gpuStart: m_gpuStarts) {
       gpuStart.store(0);

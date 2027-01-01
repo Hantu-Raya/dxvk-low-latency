@@ -73,6 +73,10 @@ namespace dxvk {
     /// the cpu-part of the previous one, when low-latency frame pacing is used.
     bool lowLatencyAllowCpuFramesOverlap;
     
+    /// Submit to the GPU in smaller batches. Auto: on for the
+    /// low-latency modes, off for max-frame-latency.
+    Tristate lowLatencyEagerSubmit = Tristate::Auto;
+
     /// Internal frames are mapping by renderEnd instead of PresentStart
     bool ignorePresentMarkers;
 
